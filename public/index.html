@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 :root[data-skin="sakura"]{--sea1:#FFD6E8;--sea2:#FFF3F8;--deep:#C7437C;--ink:#843456;--card:#FFFDF7;--line:#F6D2E1;--coral:#E44B87;--sand:#FDE9DD;--wave:#FFD6E8}
 :root[data-skin="sunset"]{--sea1:#FFD8B5;--sea2:#FFE8CF;--deep:#C95814;--ink:#804018;--card:#FFFDF7;--line:#F5D9BD;--coral:#D93A4D;--sand:#FBE9B8;--wave:#FFD8B5}
 :root[data-skin="candy"]{--sea1:#E2D5FF;--sea2:#F3EBFF;--deep:#684BDB;--ink:#49358E;--card:#FFFDF7;--line:#DDD0F7;--coral:#DE4B95;--sand:#FFE0EF;--wave:#E2D5FF}
-.sks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:10px 0}.sk{display:grid;gap:6px;justify-items:center;padding:10px;border-radius:16px;border:3px solid var(--line);background:var(--card);font-weight:800}.sk[aria-pressed=true]{border-color:var(--deep)}.sk .dots{display:flex;gap:4px}@media (max-width:520px){.sea .fx,.hero .fx{display:none}}.sea,.hero .whale{pointer-events:none}.sk i{width:18px;height:18px;border-radius:50%;display:block}.ti img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.sks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:10px 0}.sk{display:grid;gap:6px;justify-items:center;padding:10px;border-radius:16px;border:3px solid var(--line);background:var(--card);font-weight:800}.sk[aria-pressed=true]{border-color:var(--deep)}.sk .dots{display:flex;gap:4px}@media (max-width:520px){.sea .fx,.hero .fx{display:none}}.sea,.hero .whale{pointer-events:none}.sk i{width:18px;height:18px;border-radius:50%;display:block}.cp{text-align:center;font-size:13px;opacity:.75;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px))}.ti img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
 .ahead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .ahead h2{margin:0;font-size:28px;font-weight:800;flex:1}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;background:var(--card);padding:12px;border-radius:22px;border:2px solid var(--line)}
@@ -84,6 +84,7 @@ td.c,th.c{text-align:center}
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div class="cp">Copyright © 2026 Teacher Freda All Rights Reserved.</div>
 <div class="lb" id="lb" hidden><button id="lbx">關閉</button><button id="lbc" hidden style="top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px))"></button><div class="big" id="big"></div></div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept="image/*" multiple hidden>
