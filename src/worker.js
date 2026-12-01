@@ -14,14 +14,27 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 const ck = (v, age = 604800) => `sess=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 
 let ready = false;
+const PHOTOS_SQL =
+  "CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, album TEXT, name TEXT, uploader TEXT, deleted INTEGER DEFAULT 0, size INTEGER, ts INTEGER)";
 async function init(env) {
   if (ready) return;
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)"),
-    env.DB.prepare(
-      "CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, album TEXT, name TEXT, uploader TEXT, deleted INTEGER DEFAULT 0, size INTEGER, ts INTEGER)"
-    ),
+    env.DB.prepare(PHOTOS_SQL),
   ]);
+  // 若資料庫裡已有欄位不齊的舊 photos 資料表，自動修復
+  const cols = (await env.DB.prepare("PRAGMA table_info(photos)").all()).results.map((r) => r.name);
+  const need = { album: "TEXT", name: "TEXT", uploader: "TEXT", deleted: "INTEGER DEFAULT 0", size: "INTEGER", ts: "INTEGER" };
+  const miss = Object.keys(need).filter((c) => !cols.includes(c));
+  if (miss.length || !cols.includes("id")) {
+    const n = (await env.DB.prepare("SELECT COUNT(*) c FROM photos").first())?.c || 0;
+    if (n === 0) {
+      await env.DB.prepare("DROP TABLE photos").run();
+      await env.DB.prepare(PHOTOS_SQL).run();
+    } else {
+      for (const c of miss) await env.DB.prepare(`ALTER TABLE photos ADD COLUMN ${c} ${need[c]}`).run();
+    }
+  }
   ready = true;
 }
 async function get(env, k, d) {
