@@ -1,7 +1,7 @@
 // 班級時光相簿 - Cloudflare Worker 後端
 // 資料：D1（相簿設定、家長代碼、照片資訊）、R2（照片檔案）
 const J = (o, s = 200, h = {}) =>
-  new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", ...h } });
+  new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...h } });
 
 const DEF = {
   cls: "四年乙班", site: "班級時光相簿", skin: "ocean",
