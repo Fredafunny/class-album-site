@@ -37,9 +37,9 @@ async function hmac(key, msg) {
   return hex(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
 }
 // 管理員密碼雜湊（有登入次數限制，所以迭代次數取較小值以符合免費方案的 CPU 限制）
-async function pbk(pw, salt) {
+async function pbk(pw, salt, it = 10000) {
   const k = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
-  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 10000 }, k, 256));
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: it }, k, 256));
 }
 async function mk(env, s) {
   const sec = await get(env, "secret", "");
@@ -69,7 +69,7 @@ export default {
       const s = await who(env, req);
       return await route(req, env, u, u.pathname, s, s.role === "admin");
     } catch (e) {
-      return J({ msg: "伺服器發生錯誤，請稍後再試。" }, 500);
+      return J({ msg: "伺服器發生錯誤：" + (e && e.message ? e.message : String(e)) }, 500);
     }
   },
   async scheduled(_ev, env) {
@@ -108,7 +108,7 @@ async function route(req, env, u, p, s, adm) {
     if (!b.pw || String(b.pw).length < 6) return J({ msg: "密碼至少 6 個字" }, 400);
     const salt = hex(crypto.getRandomValues(new Uint8Array(8)));
     await set(env, "secret", hex(crypto.getRandomValues(new Uint8Array(32))));
-    await set(env, "pw", { salt, h: await pbk(String(b.pw), salt) });
+    await set(env, "pw", { salt, it: 2000, h: await pbk(String(b.pw), salt, 2000) });
     await set(env, "cfg", { ...DEF, cls: String(b.cls || DEF.cls).slice(0, 30), site: String(b.site || DEF.site).slice(0, 30) });
     await set(env, "albums", []);
     await set(env, "parents", []);
@@ -124,7 +124,7 @@ async function route(req, env, u, p, s, adm) {
     let ok = null;
     if (b.mode === "admin") {
       const pw = await get(env, "pw", null);
-      if (pw && (await pbk(String(b.secret || ""), pw.salt)) === pw.h) ok = { role: "admin" };
+      if (pw && (await pbk(String(b.secret || ""), pw.salt, pw.it)) === pw.h) ok = { role: "admin" };
     } else {
       const ps = await get(env, "parents", []);
       const c = String(b.secret || "").trim().toUpperCase();
@@ -150,10 +150,10 @@ async function route(req, env, u, p, s, adm) {
     if (!adm) return J({}, 403);
     const b = await body();
     const pw = await get(env, "pw", null);
-    if (!pw || (await pbk(String(b.old || ""), pw.salt)) !== pw.h) return J({}, 401);
+    if (!pw || (await pbk(String(b.old || ""), pw.salt, pw.it)) !== pw.h) return J({}, 401);
     if (!b.pw || String(b.pw).length < 6) return J({ msg: "密碼至少 6 個字" }, 400);
     const salt = hex(crypto.getRandomValues(new Uint8Array(8)));
-    await set(env, "pw", { salt, h: await pbk(String(b.pw), salt) });
+    await set(env, "pw", { salt, it: 2000, h: await pbk(String(b.pw), salt, 2000) });
     await set(env, "secret", hex(crypto.getRandomValues(new Uint8Array(32)))); // 讓舊的登入失效
     return J({ ok: 1 }, 200, { "Set-Cookie": ck(await mk(env, { role: "admin" })) });
   }
