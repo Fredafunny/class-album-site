@@ -267,10 +267,10 @@ function bindSort(){var t=document.getElementById("at");if(t&&t.tBodies&&t.tBodi
 app.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-h]")){e.stopPropagation();e.preventDefault()}},true);
 var DLC={};
 function doneSel(id){st.sel={};st.pick=false;album(id)}
-function plainDl(items){items.forEach(function(p,i){setTimeout(function(){var x=document.createElement("a");x.href=p.url+"?dl=1";x.download=p.name;document.body.appendChild(x);x.click();x.remove()},i*500)});toast("已開始下載 "+items.length+" 張照片")}
+function plainDl(items){items.forEach(function(p,i){setTimeout(function(){var x=document.createElement("a");x.href=p.url+"?dl=1";x.download=p.name;document.body.appendChild(x);x.click();x.remove()},i*500)});toast("已開始下載 "+items.length+" 張照片"+(/Android/i.test(navigator.userAgent)?"。完成後請到相簿的「下載」資料夾查看":""))}
 async function saveSel(L,ks,id){
  var items=ks.map(function(k){return L[k]}).filter(Boolean);
- var mobile=window.matchMedia&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.share;
+ var mobile=!/Android/i.test(navigator.userAgent)&&window.matchMedia&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.share;
  if(mobile){
   if(items.length>15){toast("手機一次最多儲存 15 張，請減少選取");return}
   var files=[];
