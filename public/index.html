@@ -205,7 +205,7 @@ function album(id){
  if($("cfg"))$("cfg").onclick=function(){st.tab="albums";st.edit=a.id;go("admin")};
  if($("rm"))$("rm").onclick=function(){if(st.pick!=="del"){st.pick="del";st.sel={};album(id);return}var ks=Object.keys(st.sel);if(!ks.length){toast("請先點選照片");return}ks.forEach(function(k){var p=L[+k];if(p&&canDel(p)){p.del=Date.now();p.rec.del=p.del;store.add(p.rec)}});toast("已移到回收站 "+ks.length+" 張");st.sel={};st.pick=false;album(id)};
  if($("cx"))$("cx").onclick=function(){st.pick=false;st.sel={};album(id)};
- if($("dl"))$("dl").onclick=function(){if(!st.pick){st.pick=true;album(id);return}if(cnt){Object.keys(st.sel).forEach(function(k,i){setTimeout(function(){var x=document.createElement("a");x.href=L[+k].url+"?dl=1";x.download=L[+k].name;document.body.appendChild(x);x.click();x.remove()},i*500)});toast("已開始下載 "+cnt+" 張照片");st.sel={};st.pick=false;album(id)}else{toast("請先點選照片")}};
+ if($("dl"))$("dl").onclick=function(){if(!st.pick){st.pick=true;album(id);return}if(cnt){saveSel(L,Object.keys(st.sel).map(Number),id)}else{toast("請先點選照片")}};
  app.onclick=function(e){var p=e.target.closest("[data-p]");if(p&&app.querySelector(".photos")){var k=p.dataset.p;if(st.pick){if(st.pick==="del"&&!canDel(L[+k])){toast("只能刪除自己上傳的照片");return}if(st.sel[k])delete st.sel[k];else st.sel[k]=1;album(id)}else{$("big").innerHTML='<img src="'+L[+k].url+'" alt="">';cur={a:a,p:L[+k]};$("lbc").hidden=role!=="admin";$("lbc").textContent=a.cover===L[+k].id?"取消固定封面":"設為封面";$("lb").hidden=false}return}nav(e)};
 }
 function admin(){
@@ -251,6 +251,26 @@ function killP(id){var f=findP(id);if(!f)return;P[f.k].splice(f.i,1);api("/api/p
 function purge(){}
 function pc(a){return role?vis(a.id).length:(a.n||0)}
 function pickFiles(a){var f=$("file");f.value="";f.onchange=async function(){var fs=[].slice.call(f.files).filter(function(x){return x.type.indexOf("image/")===0});if(!fs.length){toast("請選擇圖片檔");return}if(fs.length>cfg.maxn){toast("一次最多上傳 "+cfg.maxn+" 張");return}toast("上傳中…");var n=0,msg="",so=0,sa=0;for(var i=0;i<fs.length;i++){try{var b=await shrink(fs[i]);var r=await fetch("/api/upload?album="+a.id+"&name="+encodeURIComponent(fs[i].name),{method:"POST",headers:{"Content-Type":b.type||"image/jpeg"},body:b});if(!r.ok){var j=await r.json().catch(function(){return{}});msg="，"+(j.msg||"上傳失敗");if(r.status===507||r.status===401)break;continue}put(await r.json());n++;so+=fs[i].size;sa+=b.size}catch(e){msg="，部分照片無法處理"}}toast("已上傳 "+n+" 張照片"+msg+(so>sa?"，壓縮節省 "+fmt(so-sa):""));album(a.id)};f.click()}
+var DLC={};
+function doneSel(id){st.sel={};st.pick=false;album(id)}
+function plainDl(items){items.forEach(function(p,i){setTimeout(function(){var x=document.createElement("a");x.href=p.url+"?dl=1";x.download=p.name;document.body.appendChild(x);x.click();x.remove()},i*500)});toast("已開始下載 "+items.length+" 張照片")}
+async function saveSel(L,ks,id){
+ var items=ks.map(function(k){return L[k]}).filter(Boolean);
+ var mobile=window.matchMedia&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.share;
+ if(mobile){
+  if(items.length>15){toast("手機一次最多儲存 15 張，請減少選取");return}
+  var files=[];
+  try{
+   for(var i=0;i<items.length;i++){var p=items[i],f=DLC[p.id];
+    if(!f){toast("準備中… "+(i+1)+"/"+items.length);var r=await fetch(p.url+"?dl=1");if(!r.ok){toast("無法下載，可能此相簿不開放下載");return}var b=await r.blob();f=new File([b],/\.(jpe?g|png|webp|gif)$/i.test(p.name)?p.name:p.name+".jpg",{type:b.type||"image/jpeg"});DLC[p.id]=f}
+    files.push(f)}
+  }catch(e){toast("下載失敗，請稍後再試");return}
+  if(navigator.canShare({files:files})){
+   try{await navigator.share({files:files});toast("請在選單中選「儲存影像」或「儲存到相簿」");doneSel(id)}
+   catch(e){if(e&&e.name==="NotAllowedError")toast("已準備好，請再按一次下載")}
+   return}
+ }
+ plainDl(items);doneSel(id)}
 async function load(){var d=await (await fetch("/api/boot",{cache:"no-store"})).json();if(d.setup===undefined)throw new Error(d.msg||"伺服器沒有回應設定狀態");SETUP=d.setup;DBGS="setup="+d.setup+" role="+d.role+" albums="+(d.albums||[]).length;role=d.role;me=d.me;Object.assign(cfg,d.cfg||{});albums=d.albums||[];parents=d.parents||[];P={};COV={};(d.photos||[]).forEach(put);document.title=cfg.cls+" "+cfg.site;applySkin()}
 function setupView(){app.innerHTML='<div class="login"><div style="width:120px;margin:0 auto">'+WHALE+'</div><h2 style="font-size:28px;margin:8px 0">歡迎！先完成初次設定</h2><div class="panel"><div class="eg" style="text-align:left"><label>班級名稱<input id="s1" value="四年乙班"></label><label>相簿標題<input id="s2" value="班級時光相簿"></label><label>管理員密碼（至少 6 個字）<input id="s3" type="password" autocomplete="new-password"></label><label>再輸入一次<input id="s4" type="password" autocomplete="new-password"></label></div><div class="err" id="er" role="alert"></div><button class="btn" id="s5" style="width:100%">完成設定</button></div></div>';
  $("s5").onclick=async function(){var er=$("er"),a=$("s3").value;if(!$("s1").value.trim()||!$("s2").value.trim()){er.textContent="請輸入班級名稱與相簿標題";return}if(a.length<6){er.textContent="密碼至少 6 個字";return}if(a!==$("s4").value){er.textContent="兩次密碼不一致";return}var r=await api("/api/setup",{method:"POST",body:JSON.stringify({cls:$("s1").value.trim(),site:$("s2").value.trim(),pw:a})});if(r.status===403){await load();if(!SETUP){er.textContent="伺服器回應已設定過（403），但讀不到設定。回報資訊："+DBGS;return}route();return}if(!r.ok){var j=await r.json().catch(function(){return{}});er.textContent="設定失敗（代碼 "+r.status+"）"+(j.msg?"："+j.msg:"");return}await load();if(!SETUP){er.textContent="設定已送出（代碼 "+r.status+"），但伺服器沒有保存。回報資訊："+DBGS;return}go("admin");route()}}
