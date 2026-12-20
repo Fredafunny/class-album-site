@@ -5,7 +5,7 @@ const J = (o, s = 200, h = {}) =>
 
 const DEF = {
   cls: "四年乙班", site: "班級時光相簿", skin: "ocean",
-  pup: true, quota: 5, mb: 20, maxn: 50, px: 1600, cz: true, cq: 0.8,
+  anim: true, pup: true, quota: 5, mb: 20, maxn: 50, px: 1600, cz: true, cq: 0.8,
   dv: "class", du: true, dd: true,
 };
 const DAY30 = 30 * 864e5;
